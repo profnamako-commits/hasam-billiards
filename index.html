@@ -47,28 +47,31 @@
       justify-content: space-between;
       margin-top: 10px;
     }
-    label { font-size: 0.8rem; color: #cbd5e1; display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; }
+    label {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 140px;
+    }
     button {
-  background: #0f172a;
-  color: #e2e8f0;
-  border: 1px solid #334155;
-  border-radius: 6px;
-  padding: 7px 12px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-button:hover {
-  border-color: #64748b;
-}
-
-button.sec {
-  background: #0f172a;
-  color: #94a3b8;
-  border-color: #334155;
-}
-
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-weight: 500;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    button:hover { border-color: #64748b; }
+    button.sec {
+      background: #0f172a;
+      color: #94a3b8;
+      border-color: #334155;
+    }
     #status { font-size: 0.8rem; color: #34d399; margin-top: 8px; }
   </style>
 </head>
@@ -76,7 +79,7 @@ button.sec {
   <div class="wrap">
     <div class="panel">
       <h1>HASAM ビリヤード軌道・構造解析シミュレーター</h1>
-      <p class="sub">Web Audio API 効果音連動テスト版（タップ／クリックで音声有効化）</p>
+      <p class="sub">Web Audio API 効果音連動版（タップ／クリックで音声有効化）</p>
     </div>
 
     <div class="panel">
@@ -122,7 +125,6 @@ button.sec {
     let running = false;
     let dragging = null;
 
-    // --- Web Audio API 効果音 ---
     let audioCtx = null;
     function ensureAudio() {
       if (!audioCtx) {
@@ -134,7 +136,6 @@ button.sec {
       }
     }
 
-    // 1. キューで突く音（コツッ）
     function soundCueHit(ratio) {
       ensureAudio();
       if (!audioCtx) return;
@@ -152,7 +153,6 @@ button.sec {
       osc.stop(t + 0.055);
     }
 
-    // 2. 球同士の衝突音（カチッ・初速連動）
     function soundBallHit(ratio) {
       ensureAudio();
       if (!audioCtx) return;
@@ -171,7 +171,6 @@ button.sec {
       osc.stop(t + 0.04);
     }
 
-    // 3. ポケット落下音（ゴトン）
     function soundPocket() {
       ensureAudio();
       if (!audioCtx) return;
@@ -323,6 +322,58 @@ button.sec {
     });
 
     document.getElementById('powerSlider').addEventListener('input', e => {
+      document.getElementById('powerDisp').textContent = e.target.value + '%';
+    });
+
+    document.getElementById('shootBtn').addEventListener('click', () => {
+      if (cue.pocketed) return;
+      const pRatio = Number(document.getElementById('powerSlider').value) / 100;
+      soundCueHit(pRatio);
+      const g = getGeom();
+      const speed = 4 + pRatio * 13;
+      cue.vx = Math.cos(g.aimAngle) * speed;
+      cue.vy = Math.sin(g.aimAngle) * speed;
+      cue.hit = false;
+      running = true;
+      document.getElementById('status').textContent = '状態: ショット実行（コツッ）';
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      running = false;
+      cue = { x: 240, y: 240, vx: 0, vy: 0, pocketed: false, hit: false };
+      obj = { x: 540, y: 195, vx: 0, vy: 0, pocketed: false };
+      document.getElementById('status').textContent = '状態: 配置リセット完了';
+    });
+
+    function getPos(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return { x: ((cx - rect.left) / rect.width) * W, y: ((cy - rect.top) / rect.height) * H };
+    }
+
+    canvas.addEventListener('touchstart', e => {
+      if (running) return;
+      const p = getPos(e);
+      if (Math.hypot(p.x - cue.x, p.y - cue.y) < R + 12) dragging = cue;
+      else if (Math.hypot(p.x - obj.x, p.y - obj.y) < R + 12) dragging = obj;
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      if (!dragging || running) return;
+      e.preventDefault();
+      const p = getPos(e);
+      dragging.x = Math.max(RAIL + R, Math.min(W - RAIL - R, p.x));
+      dragging.y = Math.max(RAIL + R, Math.min(H - RAIL - R, p.y));
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => { dragging = null; });
+
+    step();
+  </script>
+</body>
+</html>
+ner('input', e => {
       document.getElementById('powerDisp').textContent = e.target.value + '%';
     });
 
