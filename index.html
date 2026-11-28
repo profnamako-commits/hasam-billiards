@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<!--
+  ==============================================================================
+  HASAM Billiards Trajectory & Structural Analysis Simulator
+  © 2023-2026 Prof.Namako / OSINT Structural Psychology Lab. All Rights Reserved.
+  本ソースコード・アルゴリズム・UIデザインの無断転載、複製、改変、再配布、
+  および生成AIの学習データへの無断利用を固く禁じます。
+  ==============================================================================
+-->
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="author" content="Prof.Namako / OSINT Structural Psychology Lab">
+  <meta name="copyright" content="© 2023-2026 Prof.Namako / OSINT Structural Psychology Lab. All Rights Reserved.">
+  <title>HASAM ビリヤード軌道・構造解析シミュレーター</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --panel-bg: #1e293b;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-red: #f87171;
+      --accent-green: #34d399;
+      --felt-green: #065f46;
+      --felt-border: #047857;
+      --rail-wood: #451a03;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .title-group h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      letter-spacing: 0.03em;
+    }
+
+    .title-group p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .table-wrapper {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    canvas#billiardCanvas {
+      width: 100%;
+      max-width: 860px;
+      height: auto;
+      aspect-ratio: 2 / 1;
+      border-radius: 8px;
+      touch-action: none;
+      cursor: grab;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    canvas#billiardCanvas:active {
+      cursor: grabbing;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .line-sample {
+      width: 16px;
+      height: 2px;
+      display: inline-block;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .control-label span.val {
+      color: var(--accent-cyan);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    .preset-btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    button {
+      background: #0f172a;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 7px 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    button.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .spin-area {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cue-ball-pad {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #cbd5e1);
+      border: 2px solid var(--border-color);
+      position: relative;
+      flex-shrink: 0;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .cue-ball-pad::before,
+    .cue-ball-pad::after {
+      content: "";
+      position: absolute;
+      background: rgba(15, 23, 42, 0.2);
+    }
+
+    .cue-ball-pad::before {
+      top: 50%;
+      left: 10%;
+      right: 10%;
+      height: 1px;
+    }
+
+    .cue-ball-pad::after {
+      left: 50%;
+      top: 10%;
+      bottom: 10%;
+      width: 1px;
+    }
+
+    .hit-point {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 2px solid #ffffff;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      box-shadow: 0 0 4px rgba(0,0,0,0.6);
+    }
+
+    .spin-controls {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-bar {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border: none;
+      color: #ffffff;
+      padding: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .telemetry {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 600px) {
+      .telemetry {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tele-box {
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .tele-box .k {
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      margin-bottom: 2px;
+    }
+
+    .tele-box .v {
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .status-banner {
+      grid-column: 1 / -1;
+      background: rgba(56, 189, 248, 0.1);
+      border-left: 3px solid var(--accent-cyan);
+      padding: 8px 10px;
+      border-radius: 4px;
+      color: var(--text-main);
+      font-size: 0.78rem;
+    }
+
+    footer {
+      margin-top: 6px;
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+      width: 100%;
+    }
+
+    footer .copyright-main {
+      color: var(--text-main);
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    footer .copyright-notice {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>HASAM ビリヤード軌道・構造解析シミュレーター</h1>
+        <p>空間座標・厚み・90度分離角基準線・縦回転偏位のリアルタイム検証</p>
+      </div>
+      <span class="badge">HASAM STRUCTURAL MODEL</span>
+    </header>
+
+    <div class="table-wrapper">
+      <canvas id="billiardCanvas" width="860" height="430"></canvas>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#ffffff;border:1px solid #94a3b8;"></span>手球(ドラッグ移動)</div>
+        <div class="legend-item"><span class="dot" style="background:#eab308;"></span>9番的球(ドラッグ移動)</div>
+        <div class="legend-item"><span class="dot" style="border:1.5px dashed #38bdf8;"></span>ゴーストボール(狙点)</div>
+        <div class="legend-item"><span class="line-sample" style="background:#fbbf24;"></span>的球軌道</div>
+        <div class="legend-item"><span class="line-sample" style="border-top:2px dashed #94a3b8;"></span>90度分離角基準</div>
+        <div class="legend-item"><span class="line-sample" style="background:#f87171;"></span>手球実軌道(スピン反映)</div>
+      </div>
+    </div>
+
+    <div class="controls-grid">
+      <div class="card">
+        <div class="card-title">
+          <span>1. 衝突幾何学（厚み・カット角）</span>
+          <span id="thicknessLabel" style="color:var(--accent-amber);font-size:0.78rem;">半厚 (1/2)</span>
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>カット角（左薄 ◀ 0°全厚 ▶ 右薄）</span>
+            <span class="val" id="angleVal">+30°</span>
+          </div>
+          <input type="range" id="cutAngle" min="-70" max="70" value="30" step="1">
+        </div>
+        <div class="preset-btns">
+          <button type="button" data-angle="0">全厚 (1/1)</button>
+          <button type="button" data-angle="15">3/4厚</button>
+          <button type="button" data-angle="30" class="active">半厚 (1/2)</button>
+          <button type="button" data-angle="50">薄め (1/4)</button>
+        </div>
+        <div class="control-row" style="margin-top:4px;">
+          <div class="control-label">
+            <span>ショット初速（力加減）</span>
+            <span class="val" id="powerVal">中 (55%)</span>
+          </div>
+          <input type="range" id="shotPower" min="20" max="100" value="55" step="5">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>2. 縦スピン制御（押し球・引き球）</span>
+          <span id="spinTypeLabel" style="color:var(--accent-cyan);font-size:0.78rem;">センター (無回転)</span>
+        </div>
+        <div class="spin-area">
+          <div class="cue-ball-pad" id="cuePad" title="タップして撞点を指定">
+            <div class="hit-point" id="hitPoint"></div>
+          </div>
+          <div class="spin-controls">
+            <div class="control-row">
+              <div class="control-label">
+                <span>撞点 Y軸（下:引き ⇔ 上:押し）</span>
+                <span class="val" id="spinVal">0.0</span>
+              </div>
+              <input type="range" id="spinY" min="-100" max="100" value="0" step="5">
+            </div>
+            <div class="preset-btns" style="grid-template-columns: repeat(3, 1fr);">
+              <button type="button" data-spin="65">押し球 (+)</button>
+              <button type="button" data-spin="0" class="active">ストップ (0)</button>
+              <button type="button" data-spin="-70">引き球 (-)</button>
+            </div>
+          </div>
+        </div>
+        <div class="action-bar">
+          <button type="button" class="btn-primary" id="shootBtn">▶ ショット実行</button>
+          <button type="button" id="resetBtn">配置リセット</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="telemetry">
+      <div class="tele-box">
+        <div class="k">的球の射出角 / 重なり厚み</div>
+        <div class="v" id="teleThickness">30.0° / 約 50% (半厚)</div>
+      </div>
+      <div class="tele-box">
+        <div class="k">手球の分離角（基準90°との差）</div>
+        <div class="v" id="teleSepAngle">60.0° (無回転基準線通り)</div>
+      </div>
+      <div class="tele-box">
+        <div class="k">予測判定（ポケット・危険度）</div>
+        <div class="v" id="telePredict">軌道ラインを確認中</div>
+      </div>
+      <div class="status-banner" id="structuralNote">
+        【HASAM解析】手球と的球をドラッグして自由に配置できます。水色の点線円（ゴーストボール）の中心へ手球を送り込むラインを確認してください。
+      </div>
+    </div>
+
+    <footer>
+      <div class="copyright-main">© 2023-2026 Prof.Namako / OSINT Structural Psychology Lab. All Rights Reserved.</div>
+      <div class="copyright-notice">本ツール・ソースコード・構造分析モデルの無断転載、複製、改変、再配布、および生成AIの学習データへの無断利用を固く禁じます。</div>
+    </footer>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('billiardCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const RAIL = 28;
+    const BALL_R = 14;
+    const POCKET_R = 23;
+
+    const pockets = [
+      { x: RAIL, y: RAIL },
+      { x: W / 2, y: RAIL - 4 },
+      { x: W - RAIL, y: RAIL },
+      { x: RAIL, y: H - RAIL },
+      { x: W / 2, y: H - RAIL + 4 },
+      { x: W - RAIL, y: H - RAIL }
+    ];
+
+    let cueBall = { x: 240, y: 260, vx: 0, vy: 0, pocketed: false };
+    let objBall = { x: 540, y: 200, vx: 0, vy: 0, pocketed: false };
+    let savedCue = { x: 240, y: 260 };
+    let savedObj = { x: 540, y: 200 };
+
+    let cutAngleDeg = 30;
+    let spinY = 0; // -100 to +100
+    let power = 55;
+    let isSimulating = false;
+    let draggingBall = null;
+    let cueTrail = [];
+    let objTrail = [];
+    let spinPhase = 0;
+
+    const cutAngleInput = document.getElementById('cutAngle');
+    const spinYInput = document.getElementById('spinY');
+    const shotPowerInput = document.getElementById('shotPower');
+    const cuePad = document.getElementById('cuePad');
+    const hitPoint = document.getElementById('hitPoint');
+
+    function updateHitPointUI() {
+      const offsetY = (-spinY / 100) * 26;
+      hitPoint.style.transform = `translate(-50%, calc(-50% + ${offsetY}px))`;
+      document.getElementById('spinVal').textContent = (spinY / 100).toFixed(2);
+      const label = document.getElementById('spinTypeLabel');
+      if (spinY > 15) {
+        label.textContent = `押し球・フォロー (+${spinY}%)`;
+        label.style.color = '#34d399';
+      } else if (spinY < -15) {
+        label.textContent = `引き球・ドロー (${spinY}%)`;
+        label.style.color = '#f87171';
+      } else {
+        label.textContent = 'センター / ストップ基準 (0%)';
+        label.style.color = '#38bdf8';
+      }
+    }
+
+    function updateThicknessUI() {
+      const absA = Math.abs(cutAngleDeg);
+      const sign = cutAngleDeg > 0 ? '+' : '';
+      document.getElementById('angleVal').textContent = `${sign}${cutAngleDeg}°`;
+      const ratio = Math.max(0, Math.cos((absA * Math.PI) / 180));
+      const pct = Math.round(ratio * 100);
+      let name = '全厚 (1/1)';
+      if (absA >= 42) name = '薄め (1/4)';
+      else if (absA >= 22) name = '半厚 (1/2)';
+      else if (absA >= 8) name = '3/4厚';
+      document.getElementById('thicknessLabel').textContent = name;
+      document.getElementById('teleThickness').textContent = `${absA.toFixed(0)}° / 約 ${pct}% (${name.split(' ')[0]})`;
+    }
+
+    function computeGeometry() {
+      const dx = objBall.x - cueBall.x;
+      const dy = objBall.y - cueBall.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const baseAngle = Math.atan2(dy, dx);
+
+      const cutRad = (cutAngleDeg * Math.PI) / 180;
+      const objDir = baseAngle + cutRad;
+
+      const ghostX = objBall.x - Math.cos(objDir) * (BALL_R * 2);
+      const ghostY = objBall.y - Math.sin(objDir) * (BALL_R * 2);
+
+      const aimAngle = Math.atan2(ghostY - cueBall.y, ghostX - cueBall.x);
+
+      const sepDirSign = cutAngleDeg >= 0 ? -1 : 1;
+      const tangentAngle = objDir + sepDirSign * (Math.PI / 2);
+
+      return {
+        ghostX,
+        ghostY,
+        aimAngle,
+        objDir,
+        tangentAngle,
+        sepDirSign
+      };
+    }
+
+    function checkPocketAim(startX, startY, angle) {
+      const ux = Math.cos(angle);
+      const uy = Math.sin(angle);
+      for (let i = 0; i < pockets.length; i++) {
+        const p = pockets[i];
+        const px = p.x - startX;
+        const py = p.y - startY;
+        const proj = px * ux + py * uy;
+        if (proj > 0) {
+          const perp = Math.abs(px * uy - py * ux);
+          if (perp < POCKET_R * 0.85) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function drawTable() {
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#064e3b';
+      ctx.fillRect(RAIL - 6, RAIL - 6, W - (RAIL - 6) * 2, H - (RAIL - 6) * 2);
+
+      ctx.fillStyle = '#065f46';
+      ctx.fillRect(RAIL, RAIL, W - RAIL * 2, H - RAIL * 2);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(RAIL + (W - RAIL * 2) * 0.25, RAIL);
+      ctx.lineTo(RAIL + (W - RAIL * 2) * 0.25, H - RAIL);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.beginPath();
+      ctx.arc(RAIL + (W - RAIL * 2) * 0.75, H / 2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#d97706';
+      for (let i = 1; i <= 7; i++) {
+        if (i === 4) continue;
+        const x = RAIL + ((W - RAIL * 2) / 8) * i;
+        ctx.beginPath(); ctx.arc(x, RAIL / 2 - 2, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, H - RAIL / 2 + 2, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let j = 1; j <= 3; j++) {
+        const y = RAIL + ((H - RAIL * 2) / 4) * j;
+        ctx.beginPath(); ctx.arc(RAIL / 2 - 2, y, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(W - RAIL / 2 + 2, y, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      pockets.forEach(p => {
+        ctx.fillStyle = '#020617';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, POCKET_R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+    }
+
+    function drawGuides() {
+      if (isSimulating || cueBall.pocketed || objBall.pocketed) return;
+
+      const geom = computeGeometry();
+      const willPocket = checkPocketAim(objBall.x, objBall.y, geom.objDir);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(cueBall.x, cueBall.y);
+      ctx.lineTo(geom.ghostX, geom.ghostY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(geom.ghostX, geom.ghostY, BALL_R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const objLen = 360;
+      const objEndX = objBall.x + Math.cos(geom.objDir) * objLen;
+      const objEndY = objBall.y + Math.sin(geom.objDir) * objLen;
+      ctx.strokeStyle = willPocket ? '#34d399' : '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(objBall.x, objBall.y);
+      ctx.lineTo(objEndX, objEndY);
+      ctx.stroke();
+
+      const tanLen = 190;
+      const tanEndX = geom.ghostX + Math.cos(geom.tangentAngle) * tanLen;
+      const tanEndY = geom.ghostY + Math.sin(geom.tangentAngle) * tanLen;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(geom.ghostX, geom.ghostY);
+      ctx.lineTo(tanEndX, tanEndY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(geom.ghostX, geom.ghostY);
+
+      const impactFactor = Math.abs(Math.sin((cutAngleDeg * Math.PI) / 180));
+      const spinForce = (spinY / 100) * 0.25;
+      let simX = geom.ghostX;
+      let simY = geom.ghostY;
+      let simVx = Math.cos(geom.tangentAngle) * (2.6 * impactFactor + 0.35);
+      let simVy = Math.sin(geom.tangentAngle) * (2.6 * impactFactor + 0.35);
+
+      for (let i = 0; i < 60; i++) {
+        simVx += Math.cos(geom.aimAngle) * spinForce;
+        simVy += Math.sin(geom.aimAngle) * spinForce;
+        simVx *= 0.965;
+        simVy *= 0.965;
+        simX += simVx;
+        simY += simVy;
+        if (simX < RAIL + BALL_R || simX > W - RAIL - BALL_R) simVx *= -0.85;
+        if (simY < RAIL + BALL_R || simY > H - RAIL - BALL_R) simVy *= -0.85;
+        ctx.lineTo(simX, simY);
+      }
+      ctx.stroke();
+
+      const predEl = document.getElementById('telePredict');
+      if (willPocket) {
+        predEl.textContent = '◎ ポケットイン射線上！';
+        predEl.style.color = '#34d399';
+      } else {
+        predEl.textContent = '△ ポケット外（厚み・配置を調整）';
+        predEl.style.color = '#fbbf24';
+      }
+
+      const sepEl = document.getElementById('teleSepAngle');
+      if (Math.abs(cutAngleDeg) < 5 && Math.abs(spinY) < 15) {
+        sepEl.textContent = 'ストップ（その場停止傾向）';
+      } else if (spinY > 15) {
+        sepEl.textContent = '90°より前方へカーブ（押し）';
+      } else if (spinY < -15) {
+        sepEl.textContent = '90°より後方へ戻る（引き）';
+      } else {
+        sepEl.textContent = '約90°（無回転基準線通り）';
+      }
+    }
+
+    function drawTrails() {
+      if (cueTrail.length > 1) {
+        ctx.strokeStyle = 'rgba(248, 113, 113, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cueTrail[0].x, cueTrail[0].y);
+        for (let i = 1; i < cueTrail.length; i++) ctx.lineTo(cueTrail[i].x, cueTrail[i].y);
+        ctx.stroke();
+      }
+      if (objTrail.length > 1) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(objTrail[0].x, objTrail[0].y);
+        for (let i = 1; i < objTrail.length; i++) ctx.lineTo(objTrail[i].x, objTrail[i].y);
+        ctx.stroke();
+      }
+    }
+
+    function drawBalls() {
+      if (!objBall.pocketed) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath(); ctx.arc(objBall.x + 2, objBall.y + 3, BALL_R, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath(); ctx.arc(objBall.x, objBall.y, BALL_R, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(objBall.x, objBall.y, BALL_R * 0.56, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('9', objBall.x, objBall.y + 0.5);
+      }
+
+      if (!cueBall.pocketed) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath(); ctx.arc(cueBall.x + 2, cueBall.y + 3, BALL_R, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(cueBall.x, cueBall.y, BALL_R, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        if (Math.abs(spinY) > 10) {
+          ctx.strokeStyle = spinY > 0 ? 'rgba(52, 211, 153, 0.6)' : 'rgba(248, 113, 113, 0.6)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(cueBall.x, cueBall.y, BALL_R * 0.55, spinPhase, spinPhase + Math.PI);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function render() {
+      drawTable();
+      drawTrails();
+      drawGuides();
+      drawBalls();
+    }
+
+    function startShot() {
+      if (isSimulating) return;
+      savedCue = { x: cueBall.x, y: cueBall.y };
+      savedObj = { x: objBall.x, y: objBall.y };
+      cueBall.pocketed = false;
+      objBall.pocketed = false;
+      cueTrail = [{ x: cueBall.x, y: cueBall.y }];
+      objTrail = [{ x: objBall.x, y: objBall.y }];
+
+      const geom = computeGeometry();
+      const speed = (power / 100) * 14 + 4;
+      cueBall.vx = Math.cos(geom.aimAngle) * speed;
+      cueBall.vy = Math.sin(geom.aimAngle) * speed;
+      objBall.vx = 0;
+      objBall.vy = 0;
+
+      let spinImpulse = (spinY / 100) * speed * 0.75;
+      const aimDirX = Math.cos(geom.aimAngle);
+      const aimDirY = Math.sin(geom.aimAngle);
+
+      isSimulating = true;
+      let collided = false;
+      let resultMsg = '';
+      document.getElementById('structuralNote').textContent = '【実行中】衝突物理・縦スピン偏位・ポケット判定を計算しています...';
+
+      function step() {
+        const subSteps = 4;
+        for (let s = 0; s < subSteps; s++) {
+          if (!cueBall.pocketed) {
+            cueBall.x += cueBall.vx / subSteps;
+            cueBall.y += cueBall.vy / subSteps;
+          }
+          if (!objBall.pocketed) {
+            objBall.x += objBall.vx / subSteps;
+            objBall.y += objBall.vy / subSteps;
+          }
+
+          if (!collided && !cueBall.pocketed && !objBall.pocketed) {
+            const dx = objBall.x - cueBall.x;
+            const dy = objBall.y - cueBall.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist <= BALL_R * 2) {
+              collided = true;
+              const nx = dx / (dist || 1);
+              const ny = dy / (dist || 1);
+              const overlap = BALL_R * 2 - dist;
+              cueBall.x -= nx * (overlap / 2);
+              cueBall.y -= ny * (overlap / 2);
+              objBall.x += nx * (overlap / 2);
+              objBall.y += ny * (overlap / 2);
+
+              const vCueDotN = cueBall.vx * nx + cueBall.vy * ny;
+              if (vCueDotN > 0) {
+                cueBall.vx -= vCueDotN * nx;
+                cueBall.vy -= vCueDotN * ny;
+                objBall.vx += vCueDotN * nx;
+                objBall.vy += vCueDotN * ny;
+              }
+            }
+          }
+
+          if (collided && !cueBall.pocketed && Math.abs(spinImpulse) > 0.02) {
+            cueBall.vx += aimDirX * spinImpulse * 0.045;
+            cueBall.vy += aimDirY * spinImpulse * 0.045;
+            spinImpulse *= 0.955;
+          }
+
+          [cueBall, objBall].forEach(b => {
+            if (b.pocketed) return;
+            for (let i = 0; i < pockets.length; i++) {
+              const p = pockets[i];
+              if (Math.hypot(b.x - p.x, b.y - p.y) < POCKET_R - 3) {
+                b.pocketed = true;
+                b.vx = 0;
+                b.vy = 0;
+                if (b === objBall) {
+                  resultMsg = '【結果】9番的球ポケットイン成功！手球の停止位置・次球へのポジションを確認してください。';
+                } else {
+                  resultMsg = '【警告・スクラッチ】手球がポケットに落下しました。厚みまたは力加減を調整してください。';
+                }
+              }
+            }
+            if (b.pocketed) return;
+
+            if (b.x < RAIL + BALL_R) { b.x = RAIL + BALL_R; b.vx *= -0.85; }
+            if (b.x > W - RAIL - BALL_R) { b.x = W - RAIL - BALL_R; b.vx *= -0.85; }
+            if (b.y < RAIL + BALL_R) { b.y = RAIL + BALL_R; b.vy *= -0.85; }
+            if (b.y > H - RAIL - BALL_R) { b.y = H - RAIL - BALL_R; b.vy *= -0.85; }
+          });
+        }
+
+        const friction = 0.985;
+        cueBall.vx *= friction;
+        cueBall.vy *= friction;
+        objBall.vx *= friction;
+        objBall.vy *= friction;
+        spinPhase += (Math.hypot(cueBall.vx, cueBall.vy) + spinImpulse) * 0.05;
+
+        if (!cueBall.pocketed) cueTrail.push({ x: cueBall.x, y: cueBall.y });
+        if (!objBall.pocketed) objTrail.push({ x: objBall.x, y: objBall.y });
+
+        render();
+
+        const totalSpeed = Math.hypot(cueBall.vx, cueBall.vy) + Math.hypot(objBall.vx, objBall.vy);
+        if (totalSpeed > 0.08) {
+          requestAnimationFrame(step);
+        } else {
+          isSimulating = false;
+          document.getElementById('structuralNote').textContent =
+            resultMsg || (collided
+              ? '【結果】ショット完了。赤線（手球実軌道）と黄線（的球軌道）の分離構造を確認してください。'
+              : '【結果】的球にヒットしませんでした。カット角（厚み）または配置を調整してください。');
+
+          setTimeout(() => {
+            if (!isSimulating) {
+              cueBall = { x: savedCue.x, y: savedCue.y, vx: 0, vy: 0, pocketed: false };
+              objBall = { x: savedObj.x, y: savedObj.y, vx: 0, vy: 0, pocketed: false };
+              render();
+            }
+          }, 1600);
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    cutAngleInput.addEventListener('input', e => {
+      cutAngleDeg = Number(e.target.value);
+      document.querySelectorAll('[data-angle]').forEach(btn => btn.classList.remove('active'));
+      updateThicknessUI();
+      render();
+    });
+
+    document.querySelectorAll('[data-angle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cutAngleDeg = Number(btn.dataset.angle);
+        cutAngleInput.value = cutAngleDeg;
+        document.querySelectorAll('[data-angle]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateThicknessUI();
+        render();
+      });
+    });
+
+    spinYInput.addEventListener('input', e => {
+      spinY = Number(e.target.value);
+      document.querySelectorAll('[data-spin]').forEach(btn => btn.classList.remove('active'));
+      updateHitPointUI();
+      render();
+    });
+
+    document.querySelectorAll('[data-spin]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        spinY = Number(btn.dataset.spin);
+        spinYInput.value = spinY;
+        document.querySelectorAll('[data-spin]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateHitPointUI();
+        render();
+      });
+    });
+
+    shotPowerInput.addEventListener('input', e => {
+      power = Number(e.target.value);
+      const pLabel = document.getElementById('powerVal');
+      const desc = power < 40 ? '弱' : power > 75 ? '強' : '中';
+      pLabel.textContent = `${desc} (${power}%)`;
+    });
+
+    function handlePadPointer(e) {
+      const rect = cuePad.getBoundingClientRect();
+      const relY = Math.max(0.1, Math.min(0.9, (e.clientY - rect.top) / rect.height));
+      const norm = (0.5 - relY) / 0.4;
+      spinY = Math.round(norm * 100);
+      spinYInput.value = spinY;
+      document.querySelectorAll('[data-spin]').forEach(b => b.classList.remove('active'));
+      updateHitPointUI();
+      render();
+    }
+
+    cuePad.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      handlePadPointer(e);
+    });
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * W,
+        y: ((e.clientY - rect.top) / rect.height) * H
+      };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      if (isSimulating) return;
+      const pt = getCanvasCoords(e);
+      if (Math.hypot(pt.x - cueBall.x, pt.y - cueBall.y) < BALL_R * 2.4) {
+        draggingBall = cueBall;
+        cueTrail = [];
+        objTrail = [];
+      } else if (Math.hypot(pt.x - objBall.x, pt.y - objBall.y) < BALL_R * 2.4) {
+        draggingBall = objBall;
+        cueTrail = [];
+        objTrail = [];
+      }
+    });
+
+    window.addEventListener('pointermove', e => {
+      if (!draggingBall) return;
+      const pt = getCanvasCoords(e);
+      draggingBall.x = Math.max(RAIL + BALL_R + 4, Math.min(W - RAIL - BALL_R - 4, pt.x));
+      draggingBall.y = Math.max(RAIL + BALL_R + 4, Math.min(H - RAIL - BALL_R - 4, pt.y));
+      render();
+    });
+
+    window.addEventListener('pointerup', () => {
+      draggingBall = null;
+    });
+
+    document.getElementById('shootBtn').addEventListener('click', startShot);
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (isSimulating) return;
+      cueBall = { x: 240, y: 260, vx: 0, vy: 0, pocketed: false };
+      objBall = { x: 540, y: 200, vx: 0, vy: 0, pocketed: false };
+      cutAngleDeg = 30;
+      spinY = 0;
+      cutAngleInput.value = 30;
+      spinYInput.value = 0;
+      cueTrail = [];
+      objTrail = [];
+      document.querySelectorAll('[data-angle]').forEach(b => b.classList.toggle('active', b.dataset.angle === '30'));
+      document.querySelectorAll('[data-spin]').forEach(b => b.classList.toggle('active', b.dataset.spin === '0'));
+      updateThicknessUI();
+      updateHitPointUI();
+      document.getElementById('structuralNote').textContent =
+        '【HASAM解析】初期配置へリセットしました。手球・的球のドラッグまたはスライダーで軌道を検証できます。';
+      render();
+    });
+
+    updateThicknessUI();
+    updateHitPointUI();
+    render();
+  </script>
+</body>
+</html>
