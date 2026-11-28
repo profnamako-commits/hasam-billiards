@@ -1,419 +1,369 @@
 <!DOCTYPE html>
-<!--
-  ==============================================================================
-  HASAM Billiards Trajectory & Structural Analysis Simulator
-  © 2023-2026 Prof.Namako / OSINT Structural Psychology Lab. All Rights Reserved.
-  本ソースコード・アルゴリズム・UIデザインの無断転載、複製、改変、再配布、
-  および生成AIの学習データへの無断利用を固く禁じます。
-  ==============================================================================
--->
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="author" content="Prof.Namako / OSINT Structural Psychology Lab">
-  <meta name="copyright" content="© 2023-2026 Prof.Namako / OSINT Structural Psychology Lab. All Rights Reserved.">
   <title>HASAM ビリヤード軌道・構造解析シミュレーター</title>
   <style>
-    :root {
-      --bg-dark: #0f172a;
-      --panel-bg: #1e293b;
-      --border-color: #334155;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent-cyan: #38bdf8;
-      --accent-amber: #fbbf24;
-      --accent-red: #f87171;
-      --accent-green: #34d399;
-      --felt-green: #065f46;
-      --felt-border: #047857;
-      --rail-wood: #451a03;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      line-height: 1.5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
       padding: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-height: 100vh;
     }
-
-    .container {
+    .wrap {
       width: 100%;
-      max-width: 900px;
+      max-width: 860px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-
-    header {
-      background: var(--panel-bg);
-      border: 1px solid var(--border-color);
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
       border-radius: 10px;
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      padding: 12px;
     }
-
-    .title-group h1 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--accent-cyan);
-      letter-spacing: 0.03em;
-    }
-
-    .title-group p {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    .badge {
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent-cyan);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 0.7rem;
-      font-weight: 600;
-    }
-
-    .table-wrapper {
-      background: var(--panel-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      position: relative;
-    }
-
-    canvas#billiardCanvas {
+    h1 { font-size: 1.05rem; color: #38bdf8; }
+    p.sub { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; }
+    canvas {
       width: 100%;
-      max-width: 860px;
       height: auto;
       aspect-ratio: 2 / 1;
       border-radius: 8px;
+      display: block;
+      background: #065f46;
       touch-action: none;
-      cursor: grab;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
     }
-
-    canvas#billiardCanvas:active {
-      cursor: grabbing;
-    }
-
-    .legend {
+    .row {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      margin-top: 8px;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-    .line-sample {
-      width: 16px;
-      height: 2px;
-      display: inline-block;
-    }
-
-    .controls-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    @media (max-width: 680px) {
-      .controls-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card {
-      background: var(--panel-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
       gap: 10px;
-    }
-
-    .card-title {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--text-main);
-      border-bottom: 1px solid var(--border-color);
-      padding-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-    }
-
-    .control-row {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .control-label {
-      display: flex;
       justify-content: space-between;
-      font-size: 0.78rem;
-      color: var(--text-muted);
+      margin-top: 10px;
     }
-
-    .control-label span.val {
-      color: var(--accent-cyan);
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent-cyan);
-      cursor: pointer;
-    }
-
-    .preset-btns {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-
+    label { font-size: 0.8rem; color: #cbd5e1; display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; }
     button {
-      background: #0f172a;
-      color: var(--text-main);
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      padding: 7px 6px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    button:hover {
-      border-color: var(--accent-cyan);
-    }
-
-    button.active {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: var(--accent-cyan);
-      color: var(--accent-cyan);
-    }
-
-    .spin-area {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .cue-ball-pad {
-      width: 78px;
-      height: 78px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #ffffff, #cbd5e1);
-      border: 2px solid var(--border-color);
-      position: relative;
-      flex-shrink: 0;
-      cursor: pointer;
-      touch-action: none;
-    }
-
-    .cue-ball-pad::before,
-    .cue-ball-pad::after {
-      content: "";
-      position: absolute;
-      background: rgba(15, 23, 42, 0.2);
-    }
-
-    .cue-ball-pad::before {
-      top: 50%;
-      left: 10%;
-      right: 10%;
-      height: 1px;
-    }
-
-    .cue-ball-pad::after {
-      left: 50%;
-      top: 10%;
-      bottom: 10%;
-      width: 1px;
-    }
-
-    .hit-point {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #ef4444;
-      border: 2px solid #ffffff;
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
-    }
-
-    .spin-controls {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .action-bar {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 8px;
-      margin-top: 4px;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #0284c7, #2563eb);
+      background: #0284c7;
+      color: #fff;
       border: none;
-      color: #ffffff;
-      padding: 10px;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 700;
       font-size: 0.85rem;
-      font-weight: 700;
+      cursor: pointer;
     }
-
-    .btn-primary:hover {
-      opacity: 0.92;
-    }
-
-    .telemetry {
-      background: var(--panel-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 12px 16px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      font-size: 0.78rem;
-    }
-
-    @media (max-width: 600px) {
-      .telemetry {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .tele-box {
-      background: #0f172a;
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      padding: 8px 10px;
-    }
-
-    .tele-box .k {
-      color: var(--text-muted);
-      font-size: 0.7rem;
-      margin-bottom: 2px;
-    }
-
-    .tele-box .v {
-      color: var(--text-main);
-      font-weight: 700;
-      font-size: 0.82rem;
-    }
-
-    .status-banner {
-      grid-column: 1 / -1;
-      background: rgba(56, 189, 248, 0.1);
-      border-left: 3px solid var(--accent-cyan);
-      padding: 8px 10px;
-      border-radius: 4px;
-      color: var(--text-main);
-      font-size: 0.78rem;
-    }
-
-    footer {
-      margin-top: 6px;
-      padding: 12px 16px;
-      text-align: center;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      border-top: 1px solid var(--border-color);
-      width: 100%;
-    }
-
-    footer .copyright-main {
-      color: var(--text-main);
-      font-weight: 600;
-      margin-bottom: 3px;
-    }
-
-    footer .copyright-notice {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-    }
+    button.sec { background: #334155; }
+    #status { font-size: 0.8rem; color: #34d399; margin-top: 8px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="title-group">
-        <h1>HASAM ビリヤード軌道・構造解析シミュレーター</h1>
-        <p>空間座標・厚み・90度分離角基準線・縦回転偏位のリアルタイム検証</p>
-      </div>
-      <span class="badge">HASAM STRUCTURAL MODEL</span>
-    </header>
-
-    <div class="table-wrapper">
-      <canvas id="billiardCanvas" width="860" height="430"></canvas>
-      <div class="legend">
-        <div class="legend-item"><span class="dot" style="background:#ffffff;border:1px solid #94a3b8;"></span>手球(ドラッグ移動)</div>
-        <div class="legend-item"><span class="dot" style="background:#eab308;"></span>9番的球(ドラッグ移動)</div>
-        <div class="legend-item"><span class="dot" style="border:1.5px dashed #38bdf8;"></span>ゴーストボール(狙点)</div>
-        <div class="legend-item"><span class="line-sample" style="background:#fbbf24;"></span>的球軌道</div>
-        <div class="legend-item"><span class="line-sample" style="border-top:2px dashed #94a3b8;"></span>90度分離角基準</div>
-        <div class="legend-item"><span class="line-sample" style="background:#f87171;"></span>手球実軌道(スピン反映)</div>
-      </div>
+  <div class="wrap">
+    <div class="panel">
+      <h1>HASAM ビリヤード軌道・構造解析シミュレーター</h1>
+      <p class="sub">Web Audio API 効果音連動テスト版（タップ／クリックで音声有効化）</p>
     </div>
 
-    <div class="controls-grid">
-      <div class="card">
-        <div class="card-title">
-          <span>1. 衝突幾何学（厚み・カット角）</span>
-          <span id="thicknessLabel" style="color:var(--accent-amber);font-size:0.78rem;">半厚 (1/2)</span>
-        </div>
-        <div class="control-row">
-          <div class="control-label">
-            <span>カット角（左薄 ◀ 0°全厚 ▶ 右薄）</span>
-            <span class="val" id="angleVal">+30°</span>
-          </div>
-          <input type="range" id="cutAngle" min="-70" max="70" value="30" step="1">
+    <div class="panel">
+      <canvas id="billiardCanvas" width="860" height="430"></canvas>
+      <div class="row">
+        <label>
+          カット角: <span id="angleDisp">+30°</span>
+          <input id="angleSlider" type="range" min="-65" max="65" value="30">
+        </label>
+        <label>
+          初速: <span id="powerDisp">60%</span>
+          <input id="powerSlider" type="range" min="20" max="100" value="60">
+        </label>
+      </div>
+      <div class="row">
+        <button id="shootBtn" type="button">▶ ショット実行</button>
+        <button id="resetBtn" type="button" class="sec">配置リセット</button>
+      </div>
+      <div id="status">状態: 待機中（「▶ ショット実行」を押すと音と軌道が動きます）</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('billiardCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const RAIL = 26;
+    const R = 14;
+    const POCKET_R = 22;
+
+    const pockets = [
+      { x: RAIL, y: RAIL },
+      { x: W / 2, y: RAIL - 3 },
+      { x: W - RAIL, y: RAIL },
+      { x: RAIL, y: H - RAIL },
+      { x: W / 2, y: H - RAIL + 3 },
+      { x: W - RAIL, y: H - RAIL }
+    ];
+
+    let cue = { x: 240, y: 240, vx: 0, vy: 0, pocketed: false, hit: false };
+    let obj = { x: 540, y: 195, vx: 0, vy: 0, pocketed: false };
+    let running = false;
+    let dragging = null;
+
+    // --- Web Audio API 効果音 ---
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // 1. キューで突く音（コツッ）
+    function soundCueHit(ratio) {
+      ensureAudio();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, t);
+      osc.frequency.exponentialRampToValueAtTime(140, t + 0.045);
+      gain.gain.setValueAtTime(Math.max(0.15, Math.min(1, ratio)) * 0.6, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.055);
+    }
+
+    // 2. 球同士の衝突音（カチッ・初速連動）
+    function soundBallHit(ratio) {
+      ensureAudio();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const vol = Math.max(0.1, Math.min(1, ratio));
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(2300, t);
+      osc.frequency.exponentialRampToValueAtTime(880, t + 0.03);
+      gain.gain.setValueAtTime(vol * 0.85, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.04);
+    }
+
+    // 3. ポケット落下音（ゴトン）
+    function soundPocket() {
+      ensureAudio();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(150, t);
+      osc.frequency.exponentialRampToValueAtTime(50, t + 0.16);
+      gain.gain.setValueAtTime(0.8, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.19);
+    }
+
+    function getGeom() {
+      const cutDeg = Number(document.getElementById('angleSlider').value);
+      const baseAngle = Math.atan2(obj.y - cue.y, obj.x - cue.x);
+      const objAngle = baseAngle + (cutDeg * Math.PI) / 180;
+      const ghostX = obj.x - Math.cos(objAngle) * (R * 2);
+      const ghostY = obj.y - Math.sin(objAngle) * (R * 2);
+      const aimAngle = Math.atan2(ghostY - cue.y, ghostX - cue.x);
+      const sepSign = cutDeg >= 0 ? -1 : 1;
+      const cueAfterAngle = objAngle + sepSign * (Math.PI / 2);
+      return { cutDeg, ghostX, ghostY, aimAngle, objAngle, cueAfterAngle };
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#065f46';
+      ctx.fillRect(RAIL, RAIL, W - RAIL * 2, H - RAIL * 2);
+
+      pockets.forEach(p => {
+        ctx.fillStyle = '#020617';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, POCKET_R, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (!running && !cue.pocketed && !obj.pocketed) {
+        const g = getGeom();
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(cue.x, cue.y);
+        ctx.lineTo(g.ghostX, g.ghostY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(g.ghostX, g.ghostY, R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(obj.x, obj.y);
+        ctx.lineTo(obj.x + Math.cos(g.objAngle) * 260, obj.y + Math.sin(g.objAngle) * 260);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f87171';
+        ctx.beginPath();
+        ctx.moveTo(g.ghostX, g.ghostY);
+        ctx.lineTo(g.ghostX + Math.cos(g.cueAfterAngle) * 160, g.ghostY + Math.sin(g.cueAfterAngle) * 160);
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
+
+      if (!obj.pocketed) {
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(obj.x, obj.y, R, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (!cue.pocketed) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cue.x, cue.y, R, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function checkPocket(b) {
+      if (b.pocketed) return;
+      for (const p of pockets) {
+        if (Math.hypot(b.x - p.x, b.y - p.y) < POCKET_R * 0.88) {
+          b.pocketed = true;
+          b.vx = 0;
+          b.vy = 0;
+          soundPocket();
+          document.getElementById('status').textContent = '状態: ポケット落下（ゴトン）';
+          break;
+        }
+      }
+    }
+
+    function step() {
+      if (running) {
+        let anyMove = false;
+        [cue, obj].forEach(b => {
+          if (b.pocketed) return;
+          b.x += b.vx;
+          b.y += b.vy;
+          b.vx *= 0.985;
+          b.vy *= 0.985;
+          if (Math.hypot(b.vx, b.vy) < 0.08) {
+            b.vx = 0;
+            b.vy = 0;
+          } else {
+            anyMove = true;
+          }
+          if (b.x < RAIL + R) { b.x = RAIL + R; b.vx = Math.abs(b.vx) * 0.85; }
+          if (b.x > W - RAIL - R) { b.x = W - RAIL - R; b.vx = -Math.abs(b.vx) * 0.85; }
+          if (b.y < RAIL + R) { b.y = RAIL + R; b.vy = Math.abs(b.vy) * 0.85; }
+          if (b.y > H - RAIL - R) { b.y = H - RAIL - R; b.vy = -Math.abs(b.vy) * 0.85; }
+          checkPocket(b);
+        });
+
+        if (!cue.pocketed && !obj.pocketed && !cue.hit) {
+          const dx = obj.x - cue.x;
+          const dy = obj.y - cue.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= R * 2) {
+            cue.hit = true;
+            const spd = Math.hypot(cue.vx, cue.vy);
+            soundBallHit(spd / 16);
+            const g = getGeom();
+            obj.vx = Math.cos(g.objAngle) * spd * 0.85;
+            obj.vy = Math.sin(g.objAngle) * spd * 0.85;
+            cue.vx = Math.cos(g.cueAfterAngle) * spd * 0.65;
+            cue.vy = Math.sin(g.cueAfterAngle) * spd * 0.65;
+            document.getElementById('status').textContent = '状態: 衝突発生（カチッ）';
+          }
+        }
+        if (!anyMove) running = false;
+      }
+      draw();
+      requestAnimationFrame(step);
+    }
+
+    document.getElementById('angleSlider').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.getElementById('angleDisp').textContent = (v >= 0 ? '+' : '') + v + '°';
+    });
+
+    document.getElementById('powerSlider').addEventListener('input', e => {
+      document.getElementById('powerDisp').textContent = e.target.value + '%';
+    });
+
+    document.getElementById('shootBtn').addEventListener('click', () => {
+      if (cue.pocketed) return;
+      const pRatio = Number(document.getElementById('powerSlider').value) / 100;
+      soundCueHit(pRatio);
+      const g = getGeom();
+      const speed = 4 + pRatio * 13;
+      cue.vx = Math.cos(g.aimAngle) * speed;
+      cue.vy = Math.sin(g.aimAngle) * speed;
+      cue.hit = false;
+      running = true;
+      document.getElementById('status').textContent = '状態: ショット実行（コツッ）';
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      running = false;
+      cue = { x: 240, y: 240, vx: 0, vy: 0, pocketed: false, hit: false };
+      obj = { x: 540, y: 195, vx: 0, vy: 0, pocketed: false };
+      document.getElementById('status').textContent = '状態: 配置リセット完了';
+    });
+
+    function getPos(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return { x: ((cx - rect.left) / rect.width) * W, y: ((cy - rect.top) / rect.height) * H };
+    }
+
+    canvas.addEventListener('touchstart', e => {
+      if (running) return;
+      const p = getPos(e);
+      if (Math.hypot(p.x - cue.x, p.y - cue.y) < R + 12) dragging = cue;
+      else if (Math.hypot(p.x - obj.x, p.y - obj.y) < R + 12) dragging = obj;
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      if (!dragging || running) return;
+      e.preventDefault();
+      const p = getPos(e);
+      dragging.x = Math.max(RAIL + R, Math.min(W - RAIL - R, p.x));
+      dragging.y = Math.max(RAIL + R, Math.min(H - RAIL - R, p.y));
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => { dragging = null; });
+
+    step();
+  </script>
+</body>
+</html>
         </div>
         <div class="preset-btns">
           <button type="button" data-angle="0">全厚 (1/1)</button>
@@ -700,5 +650,3 @@
       const willPocket = checkPocketAim(objBall.x, objBall.y, geom.objDir);
       const spinShiftDeg = (-spinY / 100) * 18;
       const effectiveSep = Math.max(0, Math.min(120, 60 + spinShiftDeg));
-
- 
